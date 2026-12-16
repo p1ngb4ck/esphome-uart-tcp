@@ -138,7 +138,7 @@ their settings file, `tcp_uart`, the log as a UART, the log ring, runtime line s
 
 ## Branches
 
-One branch per change of ours; `main` contains every branch. Base: ESPHome `dev` at `a5a75738ad`.
+One branch per change of ours; `main` contains every branch. Base: ESPHome `dev` at `994a87176f`.
 
 `uart_tcp`, `tcp_uart`, `noise` and `socket` are upstream components. Our changes need six pull requests by
 [Bascht74](https://github.com/Bascht74) that are still open upstream. They are included as esphome-testing carries
