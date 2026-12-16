@@ -46,16 +46,16 @@ Use your board's pins (or your Wi-Fi). Port 6638: the meter's UART; port 4000: t
 
 ## Catalog
 - Components (folder on main, configuration):
-  - `uart_tcp`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/esphome/components/uart_tcp),
+  - `uart_tcp`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/uart_tcp),
     [configuration](CONFIGURATION.md#uart_tcp), [actions](CONFIGURATION.md#actions)
-  - `tcp_uart`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/esphome/components/tcp_uart),
+  - `tcp_uart`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/tcp_uart),
     [configuration](CONFIGURATION.md#tcp_uart)
-  - `noise`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/esphome/components/noise),
+  - `noise`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/noise),
     configuration under [`encryption`](CONFIGURATION.md#uart_tcp)
-  - `socket`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/esphome/components/socket)
-  - `uart`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/esphome/components/uart),
+  - `socket`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/socket)
+  - `uart`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/uart),
     [configuration](CONFIGURATION.md#uart)
-  - `logger`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/esphome/components/logger),
+  - `logger`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/logger),
     [configuration](CONFIGURATION.md#logger)
 - Branches ([`main`](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main) = the whole topic), in stack order:
   [`pr/uart-debugger-prefix-settings`][b1], [`pr/uart-runtime-line-settings`][b2], [`pr/noise-shared-key`][b3],
@@ -204,7 +204,7 @@ builds on: [ATTRIBUTIONS.md](https://github.com/p1ngb4ck/esphome/blob/dev/ATTRIB
 
 ## Branch structure
 
-Each `pr/` branch holds one part of this topic on top of upstream and says in its `BRANCH.md` what it is based on.
+Every branch holds only this topic's components in `components/` (for `external_components`); the ESPHome core and every other component come from the installed ESPHome or from the topic repos named above. Each `pr/` branch holds one part of this topic and says in its `BRANCH.md` what it is based on.
 `main` holds all of them.
 
 | Branch | Based on |
