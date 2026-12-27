@@ -213,6 +213,14 @@ def __dir__() -> list[str]:
     return [*globals(), *_LAZY_UART_SELECTION_TABLES]
 
 
+def _usb_serial_jtag_supported() -> bool:
+    try:
+        uart_selection(USB_SERIAL_JTAG)
+    except cv.Invalid:
+        return False
+    return True
+
+
 def uart_selection(value: Any) -> str:
     if CORE.is_esp32:
         from esphome.components.esp32 import get_esp32_variant
@@ -370,6 +378,9 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(Logger),
             cv.Optional(CONF_BAUD_RATE, default=115200): cv.positive_int,
+            cv.Optional("nvs_namespace"): cv.All(
+                cv.only_on_esp32, cv.string_strict, cv.Length(min=1, max=15)
+            ),
             cv.Optional(CONF_TX_BUFFER_SIZE, default=512): cv.All(
                 cv.validate_bytes, cv.int_range(min=160, max=65535)
             ),
@@ -621,6 +632,15 @@ async def to_code(config: ConfigType) -> None:
             "ESPHOME_LOGGER_UART_NAME",
             "NONE" if CORE.is_esp8266 and baud_rate == 0 else hardware_uart,
         )
+    if CORE.is_esp32 and (namespace := config.get("nvs_namespace")):
+        cg.add_define("USE_LOGGER_NVS_UART")
+        cg.add(log.set_nvs_namespace(namespace))
+        if (
+            baud_rate > 0
+            and hardware_uart in (UART0, UART1, UART2)
+            and _usb_serial_jtag_supported()
+        ):
+            cg.add_define("USE_LOGGER_NVS_USB_SERIAL_JTAG")
     if (uart_conf := config.get(CONF_UART)) is not None:
         # Made and attached before pre_setup(), so the boot ring keeps the logger's first line
         uart.require_virtual_uart()
@@ -826,11 +846,7 @@ async def _late_logger_init(config: ConfigType) -> None:
         request_log_listener()  # Each on_message automation needs a listener slot
         fn = await automation.build_trigger_callback(args, conf, args)
         level = LOG_LEVEL_SEVERITY.index(conf[CONF_LEVEL])
-        cg.add(
-            log.add_log_callback(
-                cg.nullptr, logger_ns.on_message_callback.template(level, fn)
-            )
-        )
+        cg.add(log.add_log_callback(logger_ns.OnMessageForwarder.template(level, fn)()))
 
 
 def validate_printf(value: ConfigType) -> ConfigType:
@@ -845,7 +861,8 @@ def validate_printf(value: ConfigType) -> ConfigType:
     [cCdiouxXeEfgGaAnpsSZ]              # type
     )
     """
-    matches = re.findall(cfmt, value[CONF_FORMAT], flags=re.VERBOSE)
+    # The flag class matches a space, so "100%% done" would count as "% d"
+    matches = re.findall(cfmt, value[CONF_FORMAT].replace("%%", ""), flags=re.VERBOSE)
     if len(matches) != len(value[CONF_ARGS]):
         raise cv.Invalid(
             f"Found {len(matches)} printf-patterns ({', '.join(matches)}), but {len(value[CONF_ARGS])} args were given!"
@@ -994,8 +1011,7 @@ def request_logger_level_listeners() -> None:
     """Request that logger level listeners be compiled in.
 
     Components that need to be notified about log level changes should call this
-    function during their code generation. This enables the add_level_listener()
-    method and compiles in the listener vector.
+    function during their code generation. This enables Logger::add_level_callback().
     """
     cg.add_define("USE_LOGGER_LEVEL_LISTENERS")
 

@@ -62,7 +62,7 @@ BASE_SCHEMA = cv.Schema(
 def _consume_sockets(config: ConfigType) -> ConfigType:
     # The role can change at runtime, so every entry holds a listen socket;
     # forwards hold one per runner at the most.
-    count = MAX_RUNNERS if config[CONF_ROLE] == ROLE_FORWARDS else 1
+    count = config[CONF_RUNNERS] if config[CONF_ROLE] == ROLE_FORWARDS else 1
     socket.consume_sockets(count, DOMAIN, socket.SocketType.TCP_LISTEN)(config)
     return socket.consume_sockets(count, DOMAIN)(config)
 
@@ -185,7 +185,6 @@ def _forwardable_uarts() -> list[ID]:
 async def _forwards_to_code(config: ConfigType) -> None:
     from esphome.components.storage import request_storage_worker
 
-    # In PSRAM, as its runners
     create = cg.MockObj(str(UartTcpForwards), "::").create()
     var = cg.Pvariable(config[CONF_ID], create)
     await cg.register_component(var, config)

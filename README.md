@@ -6,8 +6,7 @@ whose other end is a TCP connection, `noise` encrypts the stream; virtual UARTs 
 connections per port, forwards configured at runtime from a file, RFC 2217 with DTR / RTS, a log ring for viewers.
 
 ## How it works
-`uart_tcp` and `tcp_uart` run on `socket` over the device's network (Ethernet or Wi-Fi from esphome-network); the
-`noise` stream encrypts a link with a 32-byte key, set in YAML or at runtime. A virtual UART is a ring buffer in PSRAM
+`uart_tcp` and `tcp_uart` run on `socket` over the device's network (Ethernet or Wi-Fi); the `noise` stream encrypts a link with a 32-byte key, set in YAML or at runtime. A virtual UART is a ring buffer in PSRAM
 that any UART consumer reads; `logger: uart:` makes the log one (boot log kept for the first reader). Settings are
 changeable at runtime and saved; `role: forwards` reads its UARTs from a settings file on a storage. The stack builds
 on six open upstream pull requests by Bascht74.
@@ -15,15 +14,12 @@ on six open upstream pull requests by Bascht74.
 ## Quick start
 Chips: ESP32, ESP32-S2, ESP32-S3, ESP32-P4
 
-Needs: [esphome-network](https://github.com/p1ngb4ck/esphome-network),
-[esphome-esp32-platform](https://github.com/p1ngb4ck/esphome-esp32-platform)
+Needs: upstream ESPHome; some options need more, see [Catalog](#catalog)
 
 ```yaml
 external_components:
   - source: github://p1ngb4ck/esphome-uart-tcp@main
-    components: [uart, uart_tcp, tcp_uart, noise, socket, logger]
-  - {source: github://p1ngb4ck/esphome-network@main, components: [network, ethernet]}
-  - {source: github://p1ngb4ck/esphome-esp32-platform@main, components: [esp32]}
+    components: [uart, uart_tcp, tcp_uart, virtual_uart, noise, socket, logger]
 ethernet: {type: W5500, clk_pin: GPIO18, mosi_pin: GPIO21, miso_pin: GPIO14, cs_pin: GPIO13, interrupt_pin: GPIO4}
 uart: [{id: meter_uart, tx_pin: GPIO5, rx_pin: GPIO15, baud_rate: 115200}]
 logger: {uart: {id: log_uart}}
@@ -42,20 +38,31 @@ Use your board's pins (or your Wi-Fi). Port 6638: the meter's UART; port 4000: t
 | [`tcp_uart: max_connections`](CONFIGURATION.md#tcp_uart) | server: connections at once, 1-8 | `1` |
 | [`logger: uart`](CONFIGURATION.md#logger) | the log as a virtual UART, boot buffer in PSRAM | - |
 | [`logger: log_ring_size`](CONFIGURATION.md#logger) | recent log lines in a PSRAM ring for viewers | `0` |
+| [`logger: nvs_namespace`](CONFIGURATION.md#logger) | the log's UART, pins and baud rate from the NVS | - |
 | [`uart: debug_add_uart_settings`](CONFIGURATION.md#uart) | line settings in every debug line | `false` |
+| [`uart: nvs_namespace`](CONFIGURATION.md#uart-pins-from-the-nvs) | a UART's pins and baud rate from the NVS | - |
 
 ## Catalog
 - Components (folder on main, configuration):
-  - `uart_tcp`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/uart_tcp),
+  - `uart_tcp`: a UART of the device on a TCP port;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/uart_tcp),
     [configuration](CONFIGURATION.md#uart_tcp), [actions](CONFIGURATION.md#actions)
-  - `tcp_uart`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/tcp_uart),
+  - `tcp_uart`: a UART whose other end is a TCP connection;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/tcp_uart),
     [configuration](CONFIGURATION.md#tcp_uart)
-  - `noise`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/noise),
+  - `virtual_uart`: a UART without a wire, filled and read by automations;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/virtual_uart),
+    [configuration](CONFIGURATION.md#virtual_uart)
+  - `noise`: the encrypted stream of the links;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/noise),
     configuration under [`encryption`](CONFIGURATION.md#uart_tcp)
-  - `socket`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/socket)
-  - `uart`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/uart),
+  - `socket`: the sockets below them, with the peer's address, no options of its own;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/socket)
+  - `uart`: the UART buses, with line settings and pins changeable at runtime;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/uart),
     [configuration](CONFIGURATION.md#uart)
-  - `logger`: [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/logger),
+  - `logger`: the log, also as a virtual UART and in a ring for viewers;
+    [folder](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main/components/logger),
     [configuration](CONFIGURATION.md#logger)
 - Branches ([`main`](https://github.com/p1ngb4ck/esphome-uart-tcp/tree/main) = the whole topic), in stack order:
   [`pr/uart-debugger-prefix-settings`][b1], [`pr/uart-runtime-line-settings`][b2], [`pr/noise-shared-key`][b3],
@@ -63,10 +70,23 @@ Use your board's pins (or your Wi-Fi). Port 6638: the meter's UART; port 4000: t
   [`pr/uart-tcp-virtual-peer`][b7], [`pr/uart-tcp-forwards`][b8], [`pr/socket-peer-address`][b9],
   [`pr/uart-tcp-logger-getters`][b10], [`pr/uart-tcp-change-callbacks`][b11], [`pr/socket-loop-interval`][b12],
   [`pr/uart-tcp-logger-psram`][b13], [`pr/logger-log-ring`][b14], [`pr/uart-tcp-rfc2217`][b15]
-- Needed repos: [esphome-network](https://github.com/p1ngb4ck/esphome-network) (network, ethernet / wifi),
-  [esphome-esp32-platform](https://github.com/p1ngb4ck/esphome-esp32-platform) (esp32)
-- Optional: [esphome-storage-interface](https://github.com/p1ngb4ck/esphome-storage-interface) (`role: forwards`)
-- All topics together: `github://p1ngb4ck/esphome@dev`
+- Needs:
+  - always: nothing but upstream ESPHome; [esphome-network](https://github.com/p1ngb4ck/esphome-network) is an option
+    for the network
+  - only with `uart_tcp: role: forwards`:
+    [esphome-storage-interface](https://github.com/p1ngb4ck/esphome-storage-interface) (`storage`) and
+    [esphome-esp32-platform](https://github.com/p1ngb4ck/esphome-esp32-platform) (`esp32`)
+  - only with `uart_tcp: protocol: rfc2217` on a USB serial adapter:
+    [esphome-usb-drivers](https://github.com/p1ngb4ck/esphome-usb-drivers) (`usb_uart`)
+  - only with `nvs_namespace` of `logger` or `uart`:
+    [esphome-storage-drivers](https://github.com/p1ngb4ck/esphome-storage-drivers) (`preferences`)
+  - `uart: nvs_namespace` also needs the ESPHome core of
+    [esphome-package-manager](https://github.com/p1ngb4ck/esphome-package-manager): it works in `p1ngb4ck/esphome`
+    `dev`, not through `external_components` on a stock ESPHome
+- The package system's part of these components is in
+  [esphome-package-manager](https://github.com/p1ngb4ck/esphome-package-manager) (`patches/`).
+- All topics together: [`p1ngb4ck/esphome`](https://github.com/p1ngb4ck/esphome) `dev`, installed as the ESPHome (see
+  [Branches](#branches))
 
 [b1]: https://github.com/p1ngb4ck/esphome-uart-tcp/tree/pr/uart-debugger-prefix-settings
 [b2]: https://github.com/p1ngb4ck/esphome-uart-tcp/tree/pr/uart-runtime-line-settings
@@ -94,8 +114,8 @@ top: virtual UARTs (the device's own log as a UART), several connections per por
 runtime from a file, RFC 2217 (remote serial ports with line settings and DTR / RTS), and a log ring for viewers.
 
 Chips: ESP32 family (ESP32, ESP32-S2, ESP32-S3, ESP32-P4); runtime line settings (and RFC 2217's line settings) on
-ESP32 and ESP8266. Needs a network ([esphome-network](https://github.com/p1ngb4ck/esphome-network)) and `esp32` from
-[esphome-esp32-platform](https://github.com/p1ngb4ck/esphome-esp32-platform).
+ESP32 and ESP8266. Needs a network, upstream's or that of
+[esphome-network](https://github.com/p1ngb4ck/esphome-network).
 
 ## Examples
 
@@ -104,7 +124,7 @@ A sensor's UART reachable on TCP port 6638:
 ```yaml
 external_components:
   - source: github://p1ngb4ck/esphome-uart-tcp@main
-    components: [uart, uart_tcp, tcp_uart, noise, socket, logger]
+    components: [uart, uart_tcp, tcp_uart, virtual_uart, noise, socket, logger]
 
 uart:
   - id: meter_uart
@@ -134,15 +154,16 @@ uart_tcp:
 ## More
 
 **[CONFIGURATION.md](CONFIGURATION.md)**: every option - roles, encryption and runtime keys, RFC 2217, forwards and
-their settings file, `tcp_uart`, the log as a UART, the log ring, runtime line settings.
+their settings file, `tcp_uart`, `virtual_uart`, the log as a UART, the log ring, runtime line settings, UART pins from
+the NVS.
 
 ## Branches
 
-One branch per change of ours; `main` contains every branch. Base: ESPHome `dev` at `994a87176f`.
+One branch per change of ours; `main` contains every branch. Base: ESPHome `dev` at `d09d54a773`.
 
-`uart_tcp`, `tcp_uart`, `noise` and `socket` are upstream components. Our changes need six pull requests by
-[Bascht74](https://github.com/Bascht74) that are still open upstream. They are included as esphome-testing carries
-them; they are his work, not ours, and have no branch here:
+`uart_tcp`, `tcp_uart`, `virtual_uart`, `noise` and `socket` are upstream components. Our changes need six pull requests by
+[Bascht74](https://github.com/Bascht74) that are still open upstream. They are included here; they are his work, not
+ours, and have no branch here:
 
 | Upstream pull request (open) | What it adds |
 |---|---|
@@ -185,8 +206,10 @@ The forwards' settings file lives on a storage
 ([esphome-storage-interface](https://github.com/p1ngb4ck/esphome-storage-interface)). DTR / RTS forwarding goes to a
 `usb_uart` channel's modem lines; upstream ESPHome's `usb_uart` is enough for it.
 
-All topics together: `github://p1ngb4ck/esphome@dev`. `external_components` replaces components only; the ESPHome
-core of the build host stays as installed.
+All topics together: [`p1ngb4ck/esphome`](https://github.com/p1ngb4ck/esphome) `dev` is ESPHome with every topic and the
+package system. Its components need its own core, so install it as the ESPHome
+(`pip install https://github.com/p1ngb4ck/esphome/archive/dev.zip`), not as a source of `external_components`, which
+replaces components only.
 
 ## License
 

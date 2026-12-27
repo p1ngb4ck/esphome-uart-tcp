@@ -16,7 +16,7 @@ ESPHOME_LOG_TAG(TAG, "uart_debug");
 
 UARTDebugger::UARTDebugger(UARTComponent *parent) {
   this->parent_ = parent;
-  parent->add_debug_callback([this](UARTDirection direction, uint8_t byte, StringRef debug_prefix) {
+  parent->add_debug_callback([this](UARTDirection direction, uint8_t byte) {
     if (!this->is_my_direction_(direction) || this->is_recursive_()) {
       return;
     }

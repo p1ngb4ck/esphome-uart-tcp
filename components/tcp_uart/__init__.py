@@ -54,7 +54,6 @@ BASE_SCHEMA = cv.Schema(
 ).extend(cv.COMPONENT_SCHEMA)
 
 
-
 def _consume_replacement_socket(config: ConfigType) -> ConfigType:
     # A full pool accepts the new client before it closes the quietest one, so for a moment it
     # holds max_connections + 1 sockets; without the spare that accept can fail with ENFILE.
@@ -118,8 +117,7 @@ FINAL_VALIDATE_SCHEMA = cv.All(
 
 
 async def to_code(config: ConfigType) -> None:
-    var = cg.new_Pvariable(config[CONF_ID])
-    await cg.register_component(var, config)
+    var = await cg.new_component(config)
     if config[CONF_ROLE] == "server":
         socket.require_tcp_listener()
         cg.add(var.set_server(True))

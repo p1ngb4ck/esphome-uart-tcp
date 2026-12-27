@@ -55,7 +55,8 @@ void UartTcpForwards::setup() {
     return;
   }
   this->pref_ = global_preferences->make_preference<Prefs>(this->settings_key_, true);
-  if (!this->pref_.load(this->prefs_) || this->prefs_->runners < MIN_RUNNERS || this->prefs_->runners > MAX_RUNNERS) {
+  if (!this->pref_.load(this->prefs_) || this->prefs_->runners < MIN_RUNNERS ||
+      this->prefs_->runners > this->runners_default_) {
     this->prefs_->runners = this->runners_default_;
     std::snprintf(this->prefs_->path, PATH_MAX_LEN, "%s", this->path_default_);
   }
@@ -135,6 +136,7 @@ void UartTcpForwards::dump_config() {
 }
 
 void UartTcpForwards::on_shutdown() {
+  this->change_cb_ = nullptr;
   for (size_t i = 0; i < this->count_; i++) {
     this->runners_[i].on_shutdown();
   }
@@ -149,7 +151,7 @@ void UartTcpForwards::save_prefs_() {
 }
 
 void UartTcpForwards::set_runner_count(uint8_t count) {
-  if (this->prefs_ == nullptr || count < MIN_RUNNERS || count > MAX_RUNNERS) {
+  if (this->prefs_ == nullptr || count < MIN_RUNNERS || count > this->runners_default_) {
     return;
   }
   this->prefs_->runners = count;
